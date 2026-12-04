@@ -5,8 +5,24 @@ Google Play Integrity.
 
 ## 1. Add it
 
+The SDK is served from Rewardrail's own Maven repository. In `settings.gradle.kts`:
+
 ```kotlin
-// settings.gradle.kts → repositories: mavenCentral() (or the repository Rewardrail gives you)
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url = uri("https://offer.trackopia.in/maven")
+            content { includeGroup("com.rewardrail") }   // asked only for Rewardrail's artifacts
+        }
+    }
+}
+```
+
+and in your app module's `build.gradle.kts`:
+
+```kotlin
 dependencies {
     implementation("com.rewardrail:offerwall:0.1.0")
 }
@@ -89,4 +105,7 @@ committed) and signs in the app **only because it is a demo**. For a local serve
 the Laravel `.env` (local only), otherwise India-only offers are hidden: there is no CDN country header on a laptop.
 
 Before a release: set `rewardrail.endpoint` (production https) and `rewardrail.integrityCloudProject` in
-`gradle.properties`, and bump `rewardrail.sdkVersion`.
+`gradle.properties`, and bump `rewardrail.sdkVersion`. To publish: tag the release, run
+`publishReleasePublicationToLocalRepository` from a clean checkout of the tag, and copy `offerwall/build/repo/com` into
+the Rewardrail server's `public/maven/` (served at `https://offer.trackopia.in/maven`). Never replace a published
+version's files: publish a new version instead.
