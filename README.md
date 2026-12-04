@@ -24,7 +24,7 @@ and in your app module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.rewardrail:offerwall:0.1.0")
+    implementation("com.rewardrail:offerwall:0.1.1")
 }
 ```
 
