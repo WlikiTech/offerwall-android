@@ -1,0 +1,92 @@
+# Rewardrail Offerwall — Android SDK
+
+Opens the Rewardrail offerwall in your app. Min Android 6.0 (API 23). About 65 KB, no extra libraries besides
+Google Play Integrity.
+
+## 1. Add it
+
+```kotlin
+// settings.gradle.kts → repositories: mavenCentral() (or the repository Rewardrail gives you)
+dependencies {
+    implementation("com.rewardrail:offerwall:0.1.0")
+}
+```
+
+## 2. Start it once
+
+```kotlin
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Rewardrail.init(
+            OfferwallConfig.Builder(this, "pk_…")          // Apps & pages › your app › Keys
+                .fullscreen(false)
+                .loaderBackgroundColor(Color.parseColor("#101828"))
+                .loaderLogo(R.drawable.logo)
+                .build()
+        )
+    }
+}
+```
+
+## 3. Open the offerwall
+
+Your server signs the user (the app secret must never be inside the app):
+
+```
+signature = HMAC-SHA256( placementKey + "|" + userId + "|" + timestamp , appSecret )   // lowercase hex
+```
+
+A signature is good for 15 minutes, so ask your server for a fresh one when the user taps "Earn coins":
+
+```kotlin
+val link = myApi.rewardrailLink()                   // { userId, timestamp, signature } from your server
+Rewardrail.setUser(UserLink(link.userId, link.timestamp, link.signature))
+Rewardrail.showOfferwall(this, object : OfferwallListener {
+    override fun onOfferwallShowed() {}
+    override fun onOfferStarted(offerId: String) {}
+    override fun onOfferwallClosed() { refreshCoinsFromServer() }
+    override fun onFailed(error: RewardrailError) { Log.w("Rewardrail", error.toString()) }
+})
+```
+
+## 4. Rewards
+
+Rewards go **to your server**, by the reward callback you set in the panel (Apps & pages › your app › Callback).
+Add coins there, never in the app. Refresh the user's balance in `onOfferwallClosed`.
+
+## Advertising ID (optional)
+
+The SDK never adds the `AD_ID` permission. To send the Advertising ID (better fraud checks, higher payouts on some
+offers): add `com.google.android.gms:play-services-ads-identifier` to your app, and after the user agrees on your
+consent screen call `.advertisingIdConsent(true)` (or `Rewardrail.setAdvertisingIdConsent(true)` later).
+
+## What the SDK sends
+
+Model, manufacturer, Android version, language, time zone, screen size, and yes/no checks (emulator, rooted,
+debuggable, USB debugging, developer options, VPN on, cloned app, auto-clicker accessibility service), SIM and network
+country, the store that installed your app, and a Play Integrity verdict.
+**Never:** IMEI, serial number, MAC address, phone number, Android ID, accounts, location, or the list of installed
+apps. Rewardrail's server keeps only a hash of the Advertising ID. Checks never block a user: they only mark clicks
+for review.
+
+For your Play Store Data safety form: "Device or other IDs" (only if you turned on the Advertising ID), "App
+activity › App interactions", "App info and performance › Diagnostics"; collected for fraud prevention, not shared,
+encrypted in transit.
+
+## Working on the SDK
+
+```
+cd sdk/android
+./gradlew :offerwall:testDebugUnitTest      # unit tests
+./gradlew :offerwall:assembleRelease        # the .aar
+./gradlew :offerwall:publishReleasePublicationToLocalRepository   # Maven files in offerwall/build/repo
+./gradlew :sample:installDebug              # the sample app on a phone or emulator
+```
+
+The sample reads `rewardrail.sample.endpoint`, `.placementKey` and `.secret` from `local.properties` (never
+committed) and signs in the app **only because it is a demo**. For a local server set `TRACKING_LOCAL_COUNTRY=IN` in
+the Laravel `.env` (local only), otherwise India-only offers are hidden: there is no CDN country header on a laptop.
+
+Before a release: set `rewardrail.endpoint` (production https) and `rewardrail.integrityCloudProject` in
+`gradle.properties`, and bump `rewardrail.sdkVersion`.

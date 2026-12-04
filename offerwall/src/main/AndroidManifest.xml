@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Permissions are only INTERNET and ACCESS_NETWORK_STATE (both "normal", nothing for the user to allow).
+    No phone state, no accounts, no AD_ID, no package queries: the SDK never reads IMEI, serial, MAC, phone number,
+    Android ID or the list of installed apps.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application>
+        <activity
+            android:name="com.rewardrail.offerwall.OfferwallActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale"
+            android:exported="false"
+            android:theme="@style/Rewardrail.Offerwall" />
+    </application>
+</manifest>
