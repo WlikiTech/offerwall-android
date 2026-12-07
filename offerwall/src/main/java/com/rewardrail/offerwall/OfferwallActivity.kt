@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -29,6 +31,7 @@ import android.widget.ProgressBar
 import com.rewardrail.offerwall.internal.BridgeEvent
 import com.rewardrail.offerwall.internal.SessionResult
 import com.rewardrail.offerwall.internal.UrlRouter
+import com.rewardrail.offerwall.internal.WallLook
 import java.net.URI
 
 /**
@@ -57,7 +60,7 @@ public class OfferwallActivity : Activity() {
         }
         web = webView
         configure(webView)
-        loader = buildLoader(cfg)
+        loader = buildLoader(cfg, WallLook.load(this, Rewardrail.currentPlacement()))
         root.addView(webView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(loader, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         setContentView(root)
@@ -201,18 +204,25 @@ public class OfferwallActivity : Activity() {
         super.onDestroy()
     }
 
-    private fun buildLoader(cfg: OfferwallConfig): View {
+    /** The app's loader colour, else the wall's own (from the last session on this phone), else white. */
+    private fun buildLoader(cfg: OfferwallConfig, look: WallLook?): View {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val background = cfg.loaderBackgroundColor ?: look?.background(night) ?: Color.WHITE
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(cfg.loaderBackgroundColor ?: Color.WHITE)
+            setBackgroundColor(background)
             isClickable = true
         }
+        web?.setBackgroundColor(background)   // no white flash between the loader and the wall
         cfg.loaderLogo?.let { res ->
             val size = (72 * resources.displayMetrics.density).toInt()
             box.addView(ImageView(this).apply { setImageResource(res) }, LinearLayout.LayoutParams(size, size).apply { bottomMargin = size / 3 })
         }
-        box.addView(ProgressBar(this).apply { isIndeterminate = true }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        box.addView(ProgressBar(this).apply {
+            isIndeterminate = true
+            look?.let { indeterminateTintList = ColorStateList.valueOf(it.brand) }   // the spinner in the wall's brand colour
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         return box
     }
 

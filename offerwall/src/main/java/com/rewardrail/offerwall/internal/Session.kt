@@ -16,6 +16,9 @@ internal data class SessionRequest(
     val device: JSONObject,
     val advertisingId: String?,
     val integrityToken: String?,
+    val placement: String? = null,
+    val language: String? = null,
+    val subs: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("pk", placementKey)
@@ -27,20 +30,23 @@ internal data class SessionRequest(
         put("app", JSONObject().put("package", appPackage).apply { appVersion?.let { put("version", it) } })
         put("device", device)
         integrityToken?.let { put("integrity", JSONObject().put("token", it)) }
+        placement?.let { put("placement", it) }
+        language?.let { put("lang", it) }
+        if (subs.isNotEmpty()) put("subs", JSONObject(subs))
     }
 }
 
 internal sealed class SessionResult {
-    data class Opened(val wallUrl: String) : SessionResult()
+    data class Opened(val wallUrl: String, val look: WallLook? = null) : SessionResult()
     data class Failed(val error: RewardrailError) : SessionResult()
 
     companion object {
-        /** The server's answer: {"ok":true,"wall_url":…} or {"ok":false,"error":"bad_signature","message":…}. */
+        /** The server's answer: {"ok":true,"wall_url":…,"look":{…}} or {"ok":false,"error":"bad_signature","message":…}. */
         fun parse(status: Int, body: String?): SessionResult {
             val json = runCatching { JSONObject(body ?: "") }.getOrNull()
             val url = json?.optString("wall_url").orEmpty()
             if (status in 200..299 && json?.optBoolean("ok") == true && (url.startsWith("https://") || url.startsWith("http://"))) {
-                return Opened(url)
+                return Opened(url, WallLook.parse(json.optJSONObject("look")))
             }
             val message = json?.optString("message")?.takeIf { it.isNotBlank() } ?: "Rewardrail answered HTTP $status."
             val code = when {

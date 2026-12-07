@@ -31,6 +31,30 @@ class SessionAndRoutingTest {
         assertEquals("eyJ…", full.getJSONObject("integrity").getString("token"))
     }
 
+    @Test fun a_placement_language_and_subs_go_with_the_request_only_when_set() {
+        val plain = request().toJson()
+        assertFalse(plain.has("placement") || plain.has("lang") || plain.has("subs"))
+
+        val o = com.rewardrail.offerwall.OfferwallOptions.Builder().placement(" Games ").language("hi").sub(3, "banner_2").sub(1, "spring").sub(2, "").build()
+        val json = request().copy(placement = o.placement, language = o.language, subs = o.subs).toJson()
+        assertEquals("games", json.getString("placement"))
+        assertEquals("hi", json.getString("lang"))
+        val subs = json.getJSONObject("subs")
+        assertEquals(setOf("sub1", "sub3"), subs.keys().asSequence().toSet())
+        assertEquals("spring", subs.getString("sub1"))
+        assertEquals("banner_2", subs.getString("sub3"))
+    }
+
+    @Test fun options_refuse_what_the_server_would() {
+        val b = com.rewardrail.offerwall.OfferwallOptions.Builder()
+        for (bad in listOf<() -> Unit>({ b.placement("games corner") }, { b.placement("x".repeat(41)) }, { b.language("hindi") },
+            { b.sub(6, "x") }, { b.sub(1, "a".repeat(101)) })) {
+            assertTrue(runCatching(bad).exceptionOrNull() is IllegalArgumentException)
+        }
+        assertEquals("pt_BR", b.language("pt_BR").build().language)
+        assertNull(b.placement("").build().placement)
+    }
+
     @Test fun the_answer_becomes_a_wall_url_or_a_clear_error() {
         val ok = SessionResult.parse(200, """{"ok":true,"wall_url":"https://rr.test/wall/pk_test?uid=user-7&src=sdk","expires_in":900}""")
         assertEquals(SessionResult.Opened("https://rr.test/wall/pk_test?uid=user-7&src=sdk"), ok)

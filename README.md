@@ -24,7 +24,7 @@ and in your app module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.rewardrail:offerwall:0.1.1")
+    implementation("com.rewardrail:offerwall:0.2.0")
 }
 ```
 
@@ -65,6 +65,22 @@ Rewardrail.showOfferwall(this, object : OfferwallListener {
     override fun onFailed(error: RewardrailError) { Log.w("Rewardrail", error.toString()) }
 })
 ```
+
+### A placement's own wall, a language, your own values
+
+Each placement can have a wall of its own (Apps & pages › your app › Wall builder). Say which one to open, and
+optionally the language and up to five values of your own that come back in the reward callback as `{sub1}`…`{sub5}`:
+
+```kotlin
+Rewardrail.showOfferwall(this, OfferwallOptions.Builder()
+    .placement("games")            // letters, numbers, - and _; a placement without its own wall shows your default wall
+    .language("hi")                // en, hi, mr, bn, ta, te, es, pt_BR, fr, de, id, tr; else your app's setting, else the phone's
+    .sub(1, "home_banner")         // sub1…sub5, up to 100 characters each
+    .build(), listener)
+```
+
+`OfferwallOptions.Builder` throws `IllegalArgumentException` for a value the server would refuse, so a typo shows up
+while you build the app, not on a user's phone.
 
 ## 4. Rewards
 
